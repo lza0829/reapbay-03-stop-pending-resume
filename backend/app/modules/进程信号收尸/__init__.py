@@ -92,6 +92,17 @@ def 投递信号(c: sqlite3.Connection, 目标进程号: str, 信号名: str) ->
         raise 收尸异常(f"目标 {目标进程号} 不在树")
     if p["态"] in ("僵尸", "已收"):
         raise 收尸异常(f"目标态={p['态']} 拒投递")
+    # 停止态期间到达的可挂起信号必须留挂起证据（停止态续投闸口）
+    if p["态"] == "停止":
+        from app.modules import 停止态续投
+
+        return 停止态续投.停窗路由(c, 目标进程号, 信号名)
+    if 信号名 == "SIGSTOP":
+        from app.modules import 停止态续投
+
+        return 停止态续投.进入停止(c, 目标进程号)
+    if 信号名 == "SIGCONT":
+        raise 收尸异常("非停止态收到 SIGCONT：无可续跑的停态")
     掩 = (p["信号掩码"] or "").split(",") if p["信号掩码"] else []
     掩 = [x for x in 掩 if x]
     if 信号名 in 掩 and 信号名 not in ("SIGKILL", "SIGSTOP"):
@@ -235,12 +246,21 @@ def 校验收尸(c: sqlite3.Connection, 进程号: str | None = None) -> dict:
 
 
 def 总览(c: sqlite3.Connection) -> dict:
+    from app.modules import 停止态续投
+
     return {
         "进程": c.execute("SELECT COUNT(*) n FROM 进程树").fetchone()["n"],
         "运行": c.execute("SELECT COUNT(*) n FROM 进程树 WHERE 态='运行'").fetchone()["n"],
+        "停止": c.execute("SELECT COUNT(*) n FROM 进程树 WHERE 态='停止'").fetchone()["n"],
         "僵尸": c.execute("SELECT COUNT(*) n FROM 进程树 WHERE 态='僵尸'").fetchone()["n"],
         "已收": c.execute("SELECT COUNT(*) n FROM 进程树 WHERE 态='已收'").fetchone()["n"],
         "信号在途": c.execute("SELECT COUNT(*) n FROM 信号廊 WHERE 状态='已投递'").fetchone()["n"],
+        "挂起条数": c.execute(
+            "SELECT COUNT(*) n FROM stop_hold_q WHERE 状态='挂起'"
+        ).fetchone()["n"],
+        "凭证在用": c.execute(
+            "SELECT COUNT(*) n FROM stop_voucher WHERE 状态='在用'"
+        ).fetchone()["n"],
         "待收队列": c.execute("SELECT COUNT(*) n FROM 收割队列 WHERE 状态='待收'").fetchone()["n"],
         "空桩": c.execute("SELECT COUNT(*) n FROM 空桩").fetchone()["n"],
     }
@@ -251,15 +271,19 @@ def 演示复位(c: sqlite3.Connection) -> dict:
 
     c.executescript(建表)
     初始化(c)
+    from app.modules import 停止态续投
+
+    停止态续投.初始化(c)
     if c.in_transaction:
         c.commit()
-    for t in ("收尸账", "收割队列", "退出账", "信号廊"):
+    for t in ("收尸账", "收割队列", "退出账", "信号廊", "stop_hold_q", "stop_voucher", "消费审计"):
         c.execute(f"DELETE FROM {t}")
     c.execute("DELETE FROM 进程树 WHERE 进程号 != '1'")
     c.execute(
         "UPDATE 进程树 SET 态='运行', 父进程号='', 更新时=? WHERE 进程号='1'",
         (现在(),),
     )
+    c.execute("DELETE FROM 空桩 WHERE 名='停止态续投'")
     for 名 in STUBS:
         c.execute("INSERT OR IGNORE INTO 空桩(名,状态) VALUES(?, '空桩')", (名,))
     c.commit()

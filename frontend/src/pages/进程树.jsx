@@ -35,7 +35,8 @@ export default function 进程树() {
           {
             key: "态",
             title: "态",
-            className: (r) => (r.态 === "僵尸" ? "僵" : r.态 === "已收" ? "收" : "跑"),
+            className: (r) =>
+              r.态 === "僵尸" ? "僵" : r.态 === "已收" ? "收" : r.态 === "停止" ? "停" : "跑",
           },
           { key: "信号掩码", title: "信号掩码", render: (r) => r.信号掩码 || "∅" },
           { key: "入树时", title: "入树时" },

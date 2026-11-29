@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db import 连接, 预置目录
-from app.modules import 进程信号收尸
+from app.modules import 停止态续投, 进程信号收尸
 from app.seed import 现在
 
 api = APIRouter()
@@ -166,6 +166,86 @@ def 收尸验(进程号: str | None = None):
     c = 连接()
     try:
         return 进程信号收尸.校验收尸(c, 进程号)
+    finally:
+        c.close()
+
+
+class 停止入(BaseModel):
+    进程号: str
+
+
+class 续跑入(BaseModel):
+    进程号: str
+    凭证号: str | None = None
+
+
+@api.post("/stop/stop")
+def 停(body: 停止入):
+    c = 连接()
+    try:
+        return 停止态续投.进入停止(c, body.进程号)
+    except 停止态续投.续投异常 as e:
+        raise HTTPException(409, {"错误码": e.错误码, "信息": str(e)}) from e
+    finally:
+        c.close()
+
+
+@api.post("/stop/resume")
+def 续(body: 续跑入):
+    c = 连接()
+    try:
+        return 停止态续投.续跑(c, body.进程号, body.凭证号)
+    except 停止态续投.续投异常 as e:
+        raise HTTPException(409, {"错误码": e.错误码, "信息": str(e)}) from e
+    finally:
+        c.close()
+
+
+@api.get("/stop/resume/{pid}")
+def 续投只读(pid: str):
+    """只读回条数和凭证灯（不放出挂起集）。"""
+    c = 连接()
+    try:
+        return 停止态续投.续投视图(c, pid)
+    finally:
+        c.close()
+
+
+@api.get("/stop/hold_q")
+def 挂起队列(进程号: str | None = None):
+    c = 连接()
+    try:
+        return 停止态续投.列挂起(c, 进程号)
+    finally:
+        c.close()
+
+
+@api.get("/stop/audit")
+def 消费审计列(进程号: str | None = None):
+    c = 连接()
+    try:
+        return 停止态续投.列审计(c, 进程号)
+    finally:
+        c.close()
+
+
+@api.get("/rsm-payload-viewer/{vid}")
+def 凭证载荷(vid: str):
+    """rsm-payload-viewer：展开凭证 payload_json。"""
+    c = 连接()
+    try:
+        return 停止态续投.凭证视图(c, vid)
+    except 停止态续投.续投异常 as e:
+        raise HTTPException(404, {"错误码": e.错误码, "信息": str(e)}) from e
+    finally:
+        c.close()
+
+
+@api.get("/stop/校验")
+def 续投校验(进程号: str | None = None):
+    c = 连接()
+    try:
+        return 停止态续投.校验(c, 进程号)
     finally:
         c.close()
 

@@ -208,6 +208,10 @@ body {
 .表 .僵 { color: var(--coral); }
 .表 .收 { color: var(--mute); text-decoration: line-through; }
 .表 .跑 { color: var(--ok); }
+.表 .停 { color: var(--violet); font-weight: 600; }
+.树 .停 { color: var(--violet); }
+.格项 .通 { color: var(--ok); }
+.格项 .拒 { color: var(--bad); }
 .表 .通 { color: var(--ok); font-weight: 600; }
 .表 .拒 { color: var(--bad); font-weight: 600; }
 .节题 {

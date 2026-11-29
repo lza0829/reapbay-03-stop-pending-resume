@@ -25,6 +25,24 @@ export default function 信号廊() {
         </button>
         <button
           className="次"
+          onClick={() => 递("/信号廊/投递", { 目标进程号: pid, 信号名: "SIGSTOP" }).then(reload)}
+        >
+          SIGSTOP 进停止
+        </button>
+        <button
+          className="次"
+          onClick={() => 递("/信号廊/投递", { 目标进程号: pid, 信号名: "SIGCONT" }).then(reload)}
+        >
+          SIGCONT 续跑
+        </button>
+        <button
+          className="次"
+          onClick={() => 递("/信号廊/投递", { 目标进程号: pid, 信号名: "SIGKILL" }).then(reload)}
+        >
+          SIGKILL 直达
+        </button>
+        <button
+          className="次"
           onClick={() => 递("/进程树/掩码", { 进程号: pid, 信号掩码: "SIGTERM" }).then(reload)}
         >
           设掩码 SIGTERM
@@ -38,7 +56,12 @@ export default function 信号廊() {
           { key: "令号", title: "令号" },
           { key: "目标进程号", title: "目标进程号" },
           { key: "信号名", title: "信号名" },
-          { key: "状态", title: "状态" },
+          {
+            key: "状态",
+            title: "状态",
+            className: (r) =>
+              r.状态 === "挂起" ? "停" : r.状态 === "已消费" ? "通" : r.状态 === "已投递" ? "跑" : "收",
+          },
           { key: "投递时", title: "投递时" },
           { key: "说明", title: "说明", render: (r) => r.说明 || "—" },
         ]}

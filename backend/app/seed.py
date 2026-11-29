@@ -1,12 +1,11 @@
 from datetime import datetime, timezone
 
 from app.db import 连接
-from app.modules import 进程信号收尸
+from app.modules import 停止态续投, 进程信号收尸
 
 STUBS = [
     "信号掩码继承",
     "组信号广播",
-    "停止态续投",
     "等待半截收割",
     "僵尸挂账",
     "孤儿过继撕裂",
@@ -71,6 +70,7 @@ def 初始化库() -> None:
     c = 连接()
     c.executescript(建表)
     进程信号收尸.初始化(c)
+    停止态续投.初始化(c)
     for 名 in STUBS:
         c.execute("INSERT OR IGNORE INTO 空桩(名,状态) VALUES(?, '空桩')", (名,))
     c.commit()
